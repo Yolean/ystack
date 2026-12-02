@@ -162,7 +162,7 @@ if k get ns kafka >/dev/null 2>&1; then
     || report "kafka topic produce" "failed"
 
   # Consume and verify
-  CONSUMED=$(y-cluster-kafka --context="$CONTEXT" topic consume "$TOPIC_NAME" -n 1 -f '%v' 2>&1)
+  CONSUMED=$(y-cluster-kafka --context="$CONTEXT" topic consume "$TOPIC_NAME" --max-messages 1 --timeout-ms 60000 2>&1)
   echo "$CONSUMED" | grep -q '"validate"' \
     && report "kafka topic consume" "ok" \
     || report "kafka topic consume" "unexpected output: $CONSUMED"

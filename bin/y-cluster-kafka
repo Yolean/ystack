@@ -8,12 +8,26 @@ Usage: y-cluster-kafka --context=<name> SUBCOMMAND [args...]
 
 Subcommands:
   topic list                          List topics
-  topic produce TOPIC                 Produce to topic (reads stdin)
-  topic consume TOPIC [rpk flags]     Consume from topic
-  rpk [args...]                       Run arbitrary rpk command
+  topic produce TOPIC                 Produce to topic, one record per line (reads stdin)
+  topic consume TOPIC [flags]         Consume from topic, from the beginning, values only;
+                                      flags go to kafka-console-consumer.sh, e.g. --max-messages 1
+  run SCRIPT [args...]                Run a Kafka CLI script from /opt/kafka/bin with
+                                      --bootstrap-server prepended to args,
+                                      e.g. run kafka-metadata-quorum.sh describe --status
 
 The --context flag is required.
+
+Each command runs in a short-lived pod in the kafka namespace, with the
+JVM image (apache/kafka) of the brokers kafka-native version and registry.
+
+Dependencies:
+  kubectl
 '
+
+case "${1:-}" in
+  help) echo "$YHELP"; exit 0 ;;
+  --help) echo "$YHELP"; exit 0 ;;
+esac
 
 CONTEXT=""
 
@@ -27,32 +41,54 @@ done
 
 [ -z "$CONTEXT" ] && echo "ERROR: --context is required" >&2 && echo "$YHELP" >&2 && exit 1
 
-rpk() {
-  kubectl --context="$CONTEXT" -n kafka exec -i redpanda-0 -c redpanda -- rpk "$@"
+BOOTSTRAP=y-bootstrap.kafka.svc.cluster.local:9092
+
+# kafka_tool [--stdin] SCRIPT [args...]
+kafka_tool() {
+  local attach=--attach
+  if [ "$1" = "--stdin" ]; then attach=--stdin; shift; fi
+  local script="$1"
+  shift
+  local broker image
+  broker=$(kubectl --context="$CONTEXT" -n kafka get statefulset kafka \
+    -o jsonpath='{.spec.template.spec.containers[?(@.name=="kafka")].image}')
+  case "$broker" in
+    */kafka-native:*|kafka-native:*) ;;
+    *) echo "ERROR: expected a kafka-native image in statefulset kafka, got '$broker'" >&2; return 1 ;;
+  esac
+  # The JVM image of the same version, from the same registry: kafka-native:TAG -> kafka:TAG.
+  # Its digest differs, so the tag is used without one.
+  image="${broker%@*}"
+  image="${image%kafka-native:*}kafka:${image##*:}"
+  kubectl --context="$CONTEXT" -n kafka run "y-cluster-kafka-$(date +%s)-$RANDOM" \
+    --image="$image" --restart=Never --rm --quiet $attach \
+    --labels=app.kubernetes.io/name=y-cluster-kafka \
+    --env=KAFKA_HEAP_OPTS=-Xmx128m \
+    --command -- "/opt/kafka/bin/$script" --bootstrap-server "$BOOTSTRAP" "$@"
 }
 
 SUBCMD="${1:-}"
-shift || true
+[ $# -eq 0 ] || shift
 
 case "$SUBCMD" in
   topic)
     ACTION="${1:-}"
-    shift || true
+    [ $# -eq 0 ] || shift
     case "$ACTION" in
       list)
-        rpk topic list "$@"
+        kafka_tool kafka-topics.sh --list "$@"
         ;;
       produce)
         TOPIC="${1:-}"
         [ -z "$TOPIC" ] && echo "ERROR: topic name required" >&2 && exit 1
         shift
-        rpk topic produce "$TOPIC" "$@"
+        kafka_tool --stdin kafka-console-producer.sh --topic "$TOPIC" "$@"
         ;;
       consume)
         TOPIC="${1:-}"
         [ -z "$TOPIC" ] && echo "ERROR: topic name required" >&2 && exit 1
         shift
-        rpk topic consume "$TOPIC" "$@"
+        kafka_tool kafka-console-consumer.sh --topic "$TOPIC" --from-beginning "$@"
         ;;
       *)
         echo "ERROR: unknown topic action '$ACTION' (list, produce, consume)" >&2
@@ -60,8 +96,11 @@ case "$SUBCMD" in
         ;;
     esac
     ;;
-  rpk)
-    rpk "$@"
+  run)
+    SCRIPT="${1:-}"
+    [ -z "$SCRIPT" ] && echo "ERROR: script name required, e.g. kafka-topics.sh" >&2 && exit 1
+    shift
+    kafka_tool "$SCRIPT" "$@"
     ;;
   "")
     echo "ERROR: subcommand required" >&2

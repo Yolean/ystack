@@ -84,20 +84,6 @@ oauth2l:
     tool: tar
     path: ${os}_${arch}/oauth2l
 
-rpk:
-  version: 24.2.22
-  templates:
-    download: https://github.com/vectorizedio/redpanda/releases/download/v${version}/rpk-${os}-${arch}.zip
-    sha256: https://github.com/redpanda-data/redpanda/releases/download/v${version}/rpk_${version}_checksums.txt
-  sha256:
-    darwin_amd64: 587293e1388c88782960b853416b84a520414fd81ba8208a9a43f0bbf7141ee4
-    darwin_arm64: abfc745af08e9eb43909734d697c80cd5b93f6ddcd112487fed6a6054004a037
-    linux_amd64: e6db5332c854c79ba89356fa40ea2e50ca19be12daf759b25cdcdc458c56f95c
-    linux_arm64: 46c0d68b114602ac31062d325b530696729e27dbef2de440dbae181bf62498b8
-  archive:
-    tool: zip
-    path: rpk
-
 prometheus:
   version: 3.15.1
   templates:

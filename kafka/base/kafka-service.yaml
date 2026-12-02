@@ -1,0 +1,20 @@
+# Per-pod DNS for the StatefulSet: advertised listeners and the KRaft
+# quorum use kafka-N.kafka.kafka.svc.cluster.local. Clients bootstrap
+# from y-bootstrap.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+spec:
+  clusterIP: None
+  # A controller must be reachable before it is ready: a starting pod
+  # resolves its own voter address, and a quorum that has lost its
+  # leader must elect a new one.
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: kafka
+  ports:
+  - name: kafka
+    port: 9092
+  - name: controller
+    port: 9093
