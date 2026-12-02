@@ -1,9 +1,8 @@
-# Combined broker+controller pods with a dynamic KRaft quorum.
-# Scale up by raising replicas: new pods format as observers and join
-# the quorum as voters (see init.sh). Before scaling down, remove the
-# departing pods from the quorum with
-#   y-cluster-kafka --context=... run kafka-metadata-quorum.sh remove-controller ...
-# or the remaining voters can lose their majority.
+# One combined broker+controller pod with a static KRaft quorum,
+# formatted and started by the native image's own entrypoint.
+# Static voters can't scale: replicas must stay 1. Revert this to the
+# dynamic quorum setup when the image supports it, from 4.5.0
+# (https://issues.apache.org/jira/browse/KAFKA-21277).
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -11,9 +10,6 @@ metadata:
 spec:
   serviceName: kafka
   replicas: 1
-  # A restarted multi-replica cluster needs a majority of its pods up
-  # before any of them is ready, so pods must not wait for each other.
-  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app.kubernetes.io/name: kafka
@@ -23,56 +19,24 @@ spec:
         app.kubernetes.io/name: kafka
     spec:
       terminationGracePeriodSeconds: 60
+      # The image turns every KAFKA_* env var into a broker property,
+      # which would include service links for a Service named kafka
+      enableServiceLinks: false
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-      initContainers:
-      - name: init
-        image: apache/kafka
-        command:
-        - /bin/bash
-        - /etc/kafka/template/init.sh
-        env:
-        # Identifies the cluster in each pod's meta.properties; only read at format
-        - name: CLUSTER_ID
-          value: uBmdWGjKTiCg_QnQVX5k8g
-        - name: POD_NAMESPACE
-          valueFrom:
-            fieldRef:
-              fieldPath: metadata.namespace
-        - name: HEADLESS_DOMAIN
-          value: kafka.$(POD_NAMESPACE).svc.cluster.local
-        - name: KAFKA_HEAP_OPTS
-          value: -Xmx64m
-        securityContext:
-          allowPrivilegeEscalation: false
-        resources:
-          requests:
-            cpu: 10m
-            memory: 100Mi
-          limits:
-            memory: 200Mi
-        volumeMounts:
-        - name: template
-          mountPath: /etc/kafka/template
-        - name: config
-          mountPath: /etc/kafka/generated
-        - name: data
-          mountPath: /var/lib/kafka/data
       containers:
       - name: kafka
         image: apache/kafka-native
-        command:
-        - /opt/kafka/kafka.Kafka
-        - start
-        - --config
-        - /etc/kafka/generated/server.properties
+        env:
+        # Identifies the cluster in meta.properties; only read at format
+        - name: CLUSTER_ID
+          value: uBmdWGjKTiCg_QnQVX5k8g
         # Runtime options for the native executable
-        args:
-        - -Xmx256m
-        - -Dlog4j2.configurationFile=file:/etc/kafka/template/log4j2.yaml
+        - name: KAFKA_OPTS
+          value: -Xmx256m
         ports:
         - name: kafka
           containerPort: 9092
@@ -92,14 +56,16 @@ spec:
           limits:
             memory: 600Mi
         volumeMounts:
-        - name: template
-          mountPath: /etc/kafka/template
+        # setup reads server.properties and log4j2.yaml from here
+        - name: mounted-config
+          mountPath: /mnt/shared/config
+        # setup writes the final config here, which start reads
         - name: config
-          mountPath: /etc/kafka/generated
+          mountPath: /opt/kafka/config
         - name: data
           mountPath: /var/lib/kafka/data
       volumes:
-      - name: template
+      - name: mounted-config
         configMap:
           name: kafka
       - name: config

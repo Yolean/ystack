@@ -7,8 +7,9 @@ metadata:
   name: kafka
 spec:
   clusterIP: None
-  # A controller must be reachable before it is ready, or a quorum
-  # that has lost its leader can't elect a new one.
+  # A controller must be reachable before it is ready: a starting pod
+  # resolves its own voter address, and a quorum that has lost its
+  # leader must elect a new one.
   publishNotReadyAddresses: true
   selector:
     app.kubernetes.io/name: kafka

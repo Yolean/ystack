@@ -2,7 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
 # Keep both at the same Kafka version: the broker runs the native image,
-# and the JVM image formats its storage and carries the CLI tools.
+# and the JVM image carries the CLI tools. y-cluster-kafka finds the JVM
+# image by replacing kafka-native with kafka in the broker's image.
 # .github/workflows/images.yaml mirrors both, multi-arch, to ghcr.io/yolean
 # with the tags given here.
 images:

@@ -13,6 +13,5 @@ resources:
 configMapGenerator:
 - name: kafka
   files:
-  - init.sh
   - server.properties
   - log4j2.yaml
