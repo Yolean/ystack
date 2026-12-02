@@ -6,9 +6,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app.kubernetes.io/name: redpanda
-    app.kubernetes.io/instance: redpanda
-    app.kubernetes.io/component: redpanda-statefulset
+    app.kubernetes.io/name: kafka
   ports:
   - name: kafka
     port: 9092

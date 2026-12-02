@@ -11,22 +11,15 @@ step: verify.#Step & {
 	checks: [
 		{
 			kind:      "rollout"
-			resource:  "statefulset/redpanda"
+			resource:  "statefulset/kafka"
 			namespace: "kafka"
-			timeout:   "120s"
+			timeout:   "180s"
 		},
 		{
 			kind:        "exec"
-			command:     "kubectl --context=$CONTEXT exec -n kafka redpanda-0 -c redpanda -- rpk cluster info"
-			timeout:     "30s"
-			description: "redpanda cluster healthy"
-		},
-		{
-			kind:      "wait"
-			resource:  "job/redpanda-cluster-config"
-			for:       "condition=complete"
-			namespace: "kafka"
-			timeout:   "300s"
+			command:     "y-cluster-kafka --context=$CONTEXT run kafka-metadata-quorum.sh describe --status"
+			timeout:     "120s"
+			description: "kafka quorum has a leader"
 		},
 	]
 }
