@@ -1,0 +1,19 @@
+# Everything to stdout. The image default also writes files under kafka.logs.dir.
+Configuration:
+  Appenders:
+    Console:
+      name: STDOUT
+      PatternLayout:
+        pattern: "[%d] %p %m (%c)%n"
+  Loggers:
+    Root:
+      level: INFO
+      AppenderRef:
+      - ref: STDOUT
+    Logger:
+    - name: kafka.request.logger
+      level: WARN
+    - name: kafka.network.RequestChannel$
+      level: WARN
+    - name: state.change.logger
+      level: WARN

@@ -117,17 +117,25 @@ jobs:
       run: |
         TAG_GRAFANAIMG=${{ steps.imageGrafanaImageRendererTag.outputs.result }}
         crane cp docker.io/grafana/grafana-image-renderer:$TAG_GRAFANAIMG ghcr.io/yolean/grafana-image-renderer:$TAG_GRAFANAIMG
-    # -
-    #   name: Get redpanda image tag
-    #   id: imageRedpandaTag
-    #   uses: mikefarah/yq@v4.53.2
-    #   with:
-    #     cmd: yq '.images[0].newTag | sub("(.*)@.*", "${1}")' kafka/redpanda-image/kustomization.yaml
-    # -
-    #   name: Mirror redpanda image
-    #   run: |
-    #     TAG_REDPANDA=${{ steps.imageRedpandaTag.outputs.result }}
-    #     crane cp docker.redpanda.com/redpandadata/redpanda:$TAG_REDPANDA ghcr.io/yolean/redpanda:$TAG_REDPANDA
+    -
+      name: Get kafka-native image tag
+      id: imageKafkaNativeTag
+      uses: mikefarah/yq@v4.53.2
+      with:
+        cmd: yq '.images[] | select(.name == "apache/kafka-native") | .newTag | sub("(.*)@.*", "${1}")' kafka/images/kustomization.yaml
+    -
+      name: Get kafka image tag
+      id: imageKafkaTag
+      uses: mikefarah/yq@v4.53.2
+      with:
+        cmd: yq '.images[] | select(.name == "apache/kafka") | .newTag | sub("(.*)@.*", "${1}")' kafka/images/kustomization.yaml
+    -
+      name: Mirror kafka images from hub
+      run: |
+        TAG_KAFKA_NATIVE=${{ steps.imageKafkaNativeTag.outputs.result }}
+        TAG_KAFKA=${{ steps.imageKafkaTag.outputs.result }}
+        crane cp docker.io/apache/kafka-native:$TAG_KAFKA_NATIVE ghcr.io/yolean/kafka-native:$TAG_KAFKA_NATIVE
+        crane cp docker.io/apache/kafka:$TAG_KAFKA ghcr.io/yolean/kafka:$TAG_KAFKA
     -
       name: Get versitygw image tag
       id: imageVersitygwTag

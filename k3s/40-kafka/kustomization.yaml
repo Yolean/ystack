@@ -6,4 +6,4 @@ resources:
 - ../../kafka/base
 - ../../kafka/topic-job-rbac
 components:
-- ../../kafka/redpanda-image
+- ../../kafka/images

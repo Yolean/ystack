@@ -21,22 +21,28 @@ spec:
       activeDeadlineSeconds: 3600
       containers:
       - name: topic
-        image: docker.redpanda.com/redpandadata/redpanda
+        image: apache/kafka
         args:
         - |
           [ -n "$KAFKA_BOOTSTRAP" ] || exit 1
           [ -n "$TOPIC_NAME" ] || exit 1
           [ -n "$TOPIC_CONFIG" ] || exit 1
+          export PATH=/opt/kafka/bin:$PATH
           function config_args {
             FLAG=$1
             for C in $TOPIC_CONFIG; do echo -n " $FLAG $C"; done
             echo ''
           }
-          until rpk cluster --brokers $KAFKA_BOOTSTRAP info -b -c; do sleep 1; done;
-          if rpk topic --brokers $KAFKA_BOOTSTRAP describe "$TOPIC_NAME"; then
-            rpk topic --brokers $KAFKA_BOOTSTRAP alter-config "$TOPIC_NAME" $(config_args --set) | grep OK
+          # -1 means the broker default, which kafka-topics.sh gets by leaving the flag out
+          function count_arg {
+            [ "$2" = "-1" ] || echo "$1 $2"
+          }
+          until kafka-topics.sh --bootstrap-server $KAFKA_BOOTSTRAP --list >/dev/null; do sleep 1; done;
+          if kafka-topics.sh --bootstrap-server $KAFKA_BOOTSTRAP --describe --topic "$TOPIC_NAME"; then
+            kafka-configs.sh --bootstrap-server $KAFKA_BOOTSTRAP --alter --entity-type topics --entity-name "$TOPIC_NAME" $(config_args --add-config)
           else
-            rpk topic --brokers $KAFKA_BOOTSTRAP create "$TOPIC_NAME" --partitions "$TOPIC_PARTITIONS" --replicas "$TOPIC_REPLICAS" $(config_args --topic-config)
+            kafka-topics.sh --bootstrap-server $KAFKA_BOOTSTRAP --create --topic "$TOPIC_NAME" \
+              $(count_arg --partitions "$TOPIC_PARTITIONS") $(count_arg --replication-factor "$TOPIC_REPLICAS") $(config_args --config)
           fi
         command:
         - /bin/bash
@@ -62,9 +68,11 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.annotations['yolean.se/kafka-topic-replicas']
+        - name: KAFKA_HEAP_OPTS
+          value: -Xmx64m
         resources:
           requests:
             cpu: 250m
-            memory: 100Mi
+            memory: 200Mi
           limits:
-            memory: 100Mi
+            memory: 200Mi
