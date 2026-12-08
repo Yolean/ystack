@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Yolean/y-cluster/main/pkg/provision/schema/applecontainer.schema.json
+#
+# Local development cluster on macOS: k3s in Apple's container tool
+# (y-cluster >= 1.2.0), one Virtualization.framework VM. The VM never
+# returns memory to macOS, so memory is the host budget.
+#
+# Gateway on 9080/9443, not 80/443: macOS lets a user bind ports below
+# 1024 only on 0.0.0.0, never on loopback, and the provider publishes as
+# the user. Registry mirrors as in local-docker.
+provider: applecontainer
+context: local
+name: local
+memory: "8192"
+cpus: "4"
+
+portForwards:
+- {host: "6443", guest: "6443"}
+- {host: "9080", guest: "80"}
+- {host: "9443", guest: "443"}
+
+registries:
+  mirrors:
+    builds-registry.ystack.svc.cluster.local:
+      endpoint:
+      - http://10.43.0.50
+    prod-registry.ystack.svc.cluster.local:
+      endpoint:
+      - http://10.43.0.51
