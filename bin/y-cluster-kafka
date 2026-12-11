@@ -18,7 +18,8 @@ Subcommands:
 The --context flag is required.
 
 Each command runs in a short-lived pod in the kafka namespace, with the
-JVM image (apache/kafka) of the brokers kafka-native version and registry.
+JVM image (apache/kafka) the brokers run, or for kafka-native brokers the
+JVM image of the same version and registry.
 
 Dependencies:
   kubectl
@@ -50,16 +51,19 @@ kafka_tool() {
   local script="$1"
   shift
   local broker image
+  # The broker is the StatefulSet's first container: kafka here, broker in kubernetes-kafka's
   broker=$(kubectl --context="$CONTEXT" -n kafka get statefulset kafka \
-    -o jsonpath='{.spec.template.spec.containers[?(@.name=="kafka")].image}')
+    -o jsonpath='{.spec.template.spec.containers[0].image}')
   case "$broker" in
-    */kafka-native:*|kafka-native:*) ;;
-    *) echo "ERROR: expected a kafka-native image in statefulset kafka, got '$broker'" >&2; return 1 ;;
+    */kafka-native:*|kafka-native:*)
+      # The JVM image of the same version, from the same registry: kafka-native:TAG -> kafka:TAG.
+      # Its digest differs, so the tag is used without one.
+      image="${broker%@*}"
+      image="${image%kafka-native:*}kafka:${image##*:}"
+      ;;
+    */kafka:*|kafka:*) image=$broker ;;
+    *) echo "ERROR: expected a kafka or kafka-native image in statefulset kafka, got '$broker'" >&2; return 1 ;;
   esac
-  # The JVM image of the same version, from the same registry: kafka-native:TAG -> kafka:TAG.
-  # Its digest differs, so the tag is used without one.
-  image="${broker%@*}"
-  image="${image%kafka-native:*}kafka:${image##*:}"
   kubectl --context="$CONTEXT" -n kafka run "y-cluster-kafka-$(date +%s)-$RANDOM" \
     --image="$image" --restart=Never --rm --quiet $attach \
     --labels=app.kubernetes.io/name=y-cluster-kafka \
