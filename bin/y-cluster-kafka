@@ -19,7 +19,11 @@ The --context flag is required.
 
 Each command runs in a short-lived pod in the kafka namespace, with the
 JVM image (apache/kafka) the brokers run, or for kafka-native brokers the
-JVM image of the same version and registry.
+JVM image of the same version and registry. The brokers are statefulset
+kafka, container kafka (ystack) or broker (Yolean/kubernetes-kafka), and
+the pod bootstraps from Service y-bootstrap, or bootstrap where there is
+no y-bootstrap. Images other than apache/kafka and its mirrors are not
+supported: the scripts are expected in /opt/kafka/bin.
 
 Dependencies:
   kubectl
@@ -42,8 +46,6 @@ done
 
 [ -z "$CONTEXT" ] && echo "ERROR: --context is required" >&2 && echo "$YHELP" >&2 && exit 1
 
-BOOTSTRAP=y-bootstrap.kafka.svc.cluster.local:9092
-
 # kafka_tool [--stdin] SCRIPT [args...]
 kafka_tool() {
   local attach=--attach
@@ -51,9 +53,11 @@ kafka_tool() {
   local script="$1"
   shift
   local broker image
-  # The broker is the StatefulSet's first container: kafka here, broker in kubernetes-kafka's
+  local bootstrap=y-bootstrap
+  kubectl --context="$CONTEXT" -n kafka get service y-bootstrap >/dev/null 2>&1 || bootstrap=bootstrap
+  # Only one of the two container names exists; a sidecar may come first
   broker=$(kubectl --context="$CONTEXT" -n kafka get statefulset kafka \
-    -o jsonpath='{.spec.template.spec.containers[0].image}')
+    -o jsonpath='{.spec.template.spec.containers[?(@.name=="kafka")].image}{.spec.template.spec.containers[?(@.name=="broker")].image}')
   case "$broker" in
     */kafka-native:*|kafka-native:*)
       # The JVM image of the same version, from the same registry: kafka-native:TAG -> kafka:TAG.
@@ -61,14 +65,14 @@ kafka_tool() {
       image="${broker%@*}"
       image="${image%kafka-native:*}kafka:${image##*:}"
       ;;
-    */kafka:*|kafka:*) image=$broker ;;
+    */kafka[:@]*|kafka[:@]*) image=$broker ;;
     *) echo "ERROR: expected a kafka or kafka-native image in statefulset kafka, got '$broker'" >&2; return 1 ;;
   esac
   kubectl --context="$CONTEXT" -n kafka run "y-cluster-kafka-$(date +%s)-$RANDOM" \
     --image="$image" --restart=Never --rm --quiet $attach \
     --labels=app.kubernetes.io/name=y-cluster-kafka \
     --env=KAFKA_HEAP_OPTS=-Xmx128m \
-    --command -- "/opt/kafka/bin/$script" --bootstrap-server "$BOOTSTRAP" "$@"
+    --command -- "/opt/kafka/bin/$script" --bootstrap-server "$bootstrap.kafka.svc.cluster.local:9092" "$@"
 }
 
 SUBCMD="${1:-}"
