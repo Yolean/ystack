@@ -69,7 +69,7 @@ kafka_tool() {
     *) echo "ERROR: expected a kafka or kafka-native image in statefulset kafka, got '$broker'" >&2; return 1 ;;
   esac
   kubectl --context="$CONTEXT" -n kafka run "y-cluster-kafka-$(date +%s)-$RANDOM" \
-    --image="$image" --restart=Never --rm --quiet $attach \
+    --image="$image" --restart=Never --rm --quiet "$attach" \
     --labels=app.kubernetes.io/name=y-cluster-kafka \
     --env=KAFKA_HEAP_OPTS=-Xmx128m \
     --command -- "/opt/kafka/bin/$script" --bootstrap-server "$bootstrap.kafka.svc.cluster.local:9092" "$@"
