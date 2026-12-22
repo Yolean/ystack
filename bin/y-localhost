@@ -56,6 +56,8 @@ case "$platform" in
     ifconfig lo0 alias "$ip" up
     ;;
   Linux)
+    # lo normally has 127.0.0.1/8, and then every address in it can be bound without an alias
+    if ip -o -4 addr show dev lo | grep -q ' 127\.0\.0\.1/8 '; then exit 0; fi
     if [ -z "$(ip addr show dev lo label "lo:$num")" ]; then
       echo "Adding missing interface lo:$num ..."
       [ "$(id -u)" -eq 0 ] || escalate "$@"

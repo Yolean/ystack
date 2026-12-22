@@ -162,14 +162,14 @@ cue:
     path: cue
 
 cluster:
-  version: 1.1.0
+  version: 1.2.1
   templates:
     download: https://github.com/Yolean/y-cluster/releases/download/v${version}/y-cluster_v${version}_${os}_${arch}
   sha256:
-    darwin_amd64: 745676cfe076842bf89a7d1f764d438e30024d90687184a7e0db86a67bfc6301
-    darwin_arm64: a63a508cd395f62ff9e7fc7dc9caeb53146d8bcb363bfaf08bcf32265e818290
-    linux_amd64: 7ba77c819fb9ebc8a7335955305d24ac1045a3b284bbeda0fe3a26f0922b9dab
-    linux_arm64: 40026dd6cfc1185d83ba364af98de054949a506cf4d6f8774d8895a7f5696aab
+    darwin_amd64: ad867b4eaa714c06ddb2e61307a260d58f5b6d135034fdceec0c097ced32e148
+    darwin_arm64: 2c7b481eb734f6ecbf5913d4cdf72b5d135b7fb39146632472bd7db32d8bc997
+    linux_amd64: 4a1da8b5f41293a7408cc0ebc6e6732e34c47a3d40bdf012007fd74ff22f2003
+    linux_arm64: 87e49871744138b41b4731be837c8a2d0df40a317ce3d98458f71675e5da193a
 
 contain:
   version: 1.2.0
