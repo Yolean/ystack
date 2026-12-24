@@ -11,6 +11,3 @@ spec:
   parameters:
     partitions: "1"
   retentionPolicy: Delete
-  defaultAccess:
-    role: ReadWrite
-    credentialsSecretName: topic-validate-ystack

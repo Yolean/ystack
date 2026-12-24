@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+spec:
+  # The -format variant has OnDelete, for a cluster with data to protect. Here a change should roll out.
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    spec:
+      initContainers:
+      - name: storage-format
+        env:
+        - name: BUCKETY_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: buckety-kafka-admin
+              key: password
+      containers:
+      - name: broker
+        resources:
+          # 70% of it is the heap, and the rest has room for the tools that y-cluster-kafka runs here
+          limits:
+            memory: 1Gi

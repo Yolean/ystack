@@ -24,13 +24,27 @@
 
 backends:
 
+# Every topic's client gets a user, ACLs and a Secret by its BucketyAccess. The controller itself is a
+# super user, with the password of k3s/40-kafka.
+
 # The Kafka topic behind the builds registry's stream of image metadata.
 - name: builds-registry-stream
   driver: kadm
-  config:
+  allowedNamePrefixes:
+  - ystack.
+  config: &kafka
     seedBrokers:
-    - y-bootstrap.kafka.svc.cluster.local:9092
+    - y-bootstrap.kafka.svc.cluster.local:9095
     clientID: buckety-controller
+    clientBootstrap: y-bootstrap.kafka.svc.cluster.local:9095
+    securityProtocol: SASL_SSL
+    caSecret:
+      namespace: kafka
+      name: kafka-broker-tls
+    admin:
+      securityProtocol: SASL_SSL
+      username: buckety-controller
+      password: ${KAFKA_ADMIN_PASSWORD}
 
 # The acceptance suite's produce/consume probe topic. Same broker as
 # builds-registry-stream today; separate because it is a different use case
@@ -38,30 +52,27 @@ backends:
 # y-cluster-validate-ystack, and nothing else should end up on it.
 - name: acceptance-validation-stream
   driver: kadm
-  config:
-    seedBrokers:
-    - y-bootstrap.kafka.svc.cluster.local:9092
-    clientID: buckety-controller
+  allowedNamePrefixes:
+  - y-cluster-validate-
+  config: *kafka
 
-# Application usecases for topics, same backend
-- name: userdata-stream
+# Application usecases for topics, same broker. The suffix -kafka is from clusters that have had
+# another broker under the names without it.
+- name: userdata-stream-kafka
   driver: kadm
-  config:
-    seedBrokers:
-    - y-bootstrap.kafka.svc.cluster.local:9092
-    clientID: buckety-controller
-- name: backend-messaging-stream
+  allowedNamePrefixes:
+  - site-${namespace}.
+  config: *kafka
+- name: backend-messaging-stream-kafka
   driver: kadm
-  config:
-    seedBrokers:
-    - y-bootstrap.kafka.svc.cluster.local:9092
-    clientID: buckety-controller
-- name: observability-stream
+  allowedNamePrefixes:
+  - site-${namespace}.
+  config: *kafka
+- name: observability-stream-kafka
   driver: kadm
-  config:
-    seedBrokers:
-    - y-bootstrap.kafka.svc.cluster.local:9092
-    clientID: buckety-controller
+  allowedNamePrefixes:
+  - site-${namespace}.
+  config: *kafka
 
 # The S3 bucket behind the builds registry's blob storage.
 #

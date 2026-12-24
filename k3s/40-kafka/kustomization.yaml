@@ -1,9 +1,48 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization.json
+# Yolean/kubernetes-kafka's authenticated setup with one broker. Its README.md describes listeners,
+# users and certificates. Clients connect to y-bootstrap.kafka.svc.cluster.local:9095 with the
+# Secret of a BucketyAccess (../../buckety-controller), and y-cluster-kafka needs no login.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
 namespace: kafka
+
 resources:
-- ../../kafka/base
+# On a copy until it is merged in Yolean/kubernetes-kafka
+- github.com/YoleanAgents/kubernetes-kafka/variants/authenticated-scale-1-format/?ref=7ae49c98075684c4b3e16e8126ff99c81fb2711f
 - ../../kafka/topic-job-rbac
-components:
-- ../../kafka/images
+
+# The password of buckety-controller on every cluster made from this base, as versitygw's root key
+secretGenerator:
+- name: buckety-kafka-admin
+  literals:
+  - password=ystack-EXAMPLE-kafka-admin
+
+patches:
+- path: kafka.yaml
+- target:
+    kind: Service
+    name: bootstrap
+  patch: |-
+    - op: replace
+      path: /metadata/name
+      value: y-bootstrap
+  options:
+    allowNameChange: true
+# buckety-controller administers users, ACLs and topics. Its user is made with the storage.
+- target:
+    kind: StatefulSet
+    name: kafka
+  patch: |-
+    - op: test
+      path: /spec/template/spec/containers/0/name
+      value: broker
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --override=super.users=User:CN=kafka-broker;User:buckety-controller
+    - op: test
+      path: /spec/template/spec/initContainers/0/name
+      value: storage-format
+    - op: add
+      path: /spec/template/spec/initContainers/0/args/-
+      value: --add-scram=SCRAM-SHA-512=[name=buckety-controller,password=$(BUCKETY_PASSWORD)]

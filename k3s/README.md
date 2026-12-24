@@ -18,7 +18,7 @@ Bases:
 - 1*: Gateway API, CRDs, buckety-controller (operator + Buckety/BucketyAccess CRDs)
 - 2*: gateway
 - 3*: blobs (versitygw)
-- 4*: kafka
+- 4*: kafka, which needs cert-manager, as y-cluster installs it
 - 5*: monitoring
 - 6*: registries, buildkit
 
