@@ -129,14 +129,17 @@ esbuild:
     path: package/bin/esbuild
 
 turbo:
-  version: 2.10.6-onlyuncache.1
+  version: 2.11.17
   templates:
-    download: https://github.com/solsson/turbo/releases/download/v${version}/turbo-${os}-${arch}
+    download: https://registry.npmjs.org/@turbo/${os}-${arm}64/-/${os}-${arm}64-${version}.tgz
   sha256:
-    darwin_amd64: 80c94fa0112f9e7bb84188da9cc79757030bf1047d969494f4a262ec24285d93
-    darwin_arm64: e900695fc05138d1b916e6c18e59741048dc5bd2819b13ebdb2dc9eac2a19942
-    linux_amd64: bf43047b12fed89815707658aa9089a250e95d08f8ffc22916e7115d06c62ebd
-    linux_arm64: d24887edf405bb9768c0c9786813a5111565b9f342a2c01fd0233efeb49ba119
+    darwin_amd64: b3fab2750a03c71a7a6f19b7540169ffe98fbd0d750021ccf1817ed3838ef2ac
+    darwin_arm64: 74c3bdd3c988e3fd14aa395a09a0640cf2f4777037b43256bb7a00692efed4a9
+    linux_amd64: 90bd1ecdd11e9eec6bd38bfe904e63f575d119553de42f3009bdefe6793bbbbd
+    linux_arm64: cb41f0784fce3f6e5d0e68c9083fc39c7ee32f14f341e0764a8f9b50e4d775ed
+  archive:
+    tool: tar
+    path: turbo-${os}-${xarm}64/bin/turbo
 
 yarn:
   version: 0.2.1
