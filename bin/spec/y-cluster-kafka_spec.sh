@@ -17,7 +17,7 @@ Describe 'y-cluster-kafka'
     The error should include 'ERROR: --context is required'
   End
 
-  It 'runs the tool in the broker, over INTERNAL with the broker certificate'
+  It 'runs the tool beside the broker, over INTERNAL with the broker certificate'
     When run command y-cluster-kafka --context=test topic list
     The status should eq 0
     The output should include '--context=test
@@ -26,7 +26,7 @@ kafka
 exec
 kafka-0
 -c
-broker'
+tls-reload'
     The output should include ':9091" --command-config /etc/kafka/internal-client.properties'
     The output should include 'kafka-topics.sh
 --list'

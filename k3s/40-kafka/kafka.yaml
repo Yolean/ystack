@@ -18,7 +18,6 @@ spec:
               key: password
       containers:
       - name: broker
-        resources:
-          # 70% of it is the heap, and the rest has room for the tools that y-cluster-kafka runs here
-          limits:
-            memory: 1Gi
+        env:
+        - name: SUPER_USERS
+          value: User:CN=kafka-broker;User:buckety-controller

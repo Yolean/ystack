@@ -17,9 +17,10 @@ Subcommands:
 
 The --context flag is required.
 
-Each command runs in the container broker of pod kafka-0 in namespace kafka, as brokers of
-Yolean/kubernetes-kafka have it, over the listener INTERNAL with the broker certificate. So it
-needs access to exec in that pod, and no Kafka login, and it can do anything a broker can.
+Each command runs in the container tls-reload of pod kafka-0 in namespace kafka, as authenticated
+brokers of Yolean/kubernetes-kafka have it, over the listener INTERNAL with the broker certificate.
+The container broker has no tools when it runs the native image. So it needs access to exec
+in that pod, and no Kafka login, and it can do anything a broker can.
 
 Dependencies:
   kubectl
@@ -47,8 +48,8 @@ kafka_tool() {
   local stdin=()
   if [ "$1" = "--stdin" ]; then stdin=(--stdin); shift; fi
   # shellcheck disable=SC2016 # expanded in the pod
-  kubectl --context="$CONTEXT" -n kafka exec "${stdin[@]}" kafka-0 -c broker -- \
-    env KAFKA_HEAP_OPTS=-Xmx128m bash -c 'script=$1; shift; exec "/opt/kafka/bin/$script" \
+  kubectl --context="$CONTEXT" -n kafka exec "${stdin[@]}" kafka-0 -c tls-reload -- \
+    env KAFKA_HEAP_OPTS=-Xmx64m bash -c 'script=$1; shift; exec "/opt/kafka/bin/$script" \
       --bootstrap-server "$(hostname -f):9091" --command-config /etc/kafka/internal-client.properties "$@"' - "$@"
 }
 
