@@ -118,17 +118,6 @@ jobs:
         TAG_GRAFANAIMG=${{ steps.imageGrafanaImageRendererTag.outputs.result }}
         crane cp docker.io/grafana/grafana-image-renderer:$TAG_GRAFANAIMG ghcr.io/yolean/grafana-image-renderer:$TAG_GRAFANAIMG
     -
-      name: Get kafka image tag
-      id: imageKafkaTag
-      uses: mikefarah/yq@v4.53.2
-      with:
-        cmd: yq '.images[] | select(.name == "apache/kafka") | .newTag | sub("(.*)@.*", "${1}")' kafka/images/kustomization.yaml
-    -
-      name: Mirror kafka image from hub
-      run: |
-        TAG_KAFKA=${{ steps.imageKafkaTag.outputs.result }}
-        crane cp docker.io/apache/kafka:$TAG_KAFKA ghcr.io/yolean/kafka:$TAG_KAFKA
-    -
       name: Get versitygw image tag
       id: imageVersitygwTag
       uses: mikefarah/yq@v4.53.2

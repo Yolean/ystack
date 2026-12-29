@@ -10,7 +10,6 @@ namespace: kafka
 
 resources:
 - github.com/Yolean/kubernetes-kafka/variants/authenticated-scale-1-native-format/?ref=23f6451f236b9edb1f0d14417bcb4022e03fe525
-- ../../kafka/topic-job-rbac
 
 # The password of buckety-controller on every cluster made from this base, as versitygw's root key
 secretGenerator:

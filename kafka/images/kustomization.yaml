@@ -1,8 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1alpha1
-kind: Component
-
-# For ../topic-job. The brokers' images are kubernetes-kafka's (../../k3s/40-kafka).
-# .github/workflows/images.yaml mirrors it, multi-arch, to ghcr.io/yolean with the tag given here.
-images:
-- name: apache/kafka
-  newTag: 4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
