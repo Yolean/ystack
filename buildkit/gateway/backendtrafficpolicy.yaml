@@ -1,0 +1,13 @@
+# Envoy's route default of 15 s ends a build's Solve stream mid-build
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: buildkitd
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: GRPCRoute
+    name: buildkitd
+  timeout:
+    http:
+      requestTimeout: 3600s
