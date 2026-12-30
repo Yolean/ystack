@@ -22,7 +22,7 @@ resources:
 # validation, bad parameters, immutability violations, unresolvable name
 # templates and refused adoptions surface as Ready=False on an object that was
 # accepted, instead of failing the apply where yconverge would report them.
-- github.com/Yolean/buckety-controller/deploy/kustomize/release-tls-selfsigned?ref=fa641faf28e4999f6a6cf76e1995835eb0794110
+- github.com/Yolean/buckety-controller/deploy/kustomize/release-tls-selfsigned?ref=67a487bbc9646b8793b1e4ef97a0cefb58658a4c
 secretGenerator:
 - name: buckety-controller-config
   files:
