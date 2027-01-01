@@ -9,7 +9,7 @@ kind: Kustomization
 namespace: kafka
 
 resources:
-- github.com/Yolean/kubernetes-kafka/variants/authenticated-scale-1-native-format/?ref=23f6451f236b9edb1f0d14417bcb4022e03fe525
+- github.com/Yolean/kubernetes-kafka/variants/scale-1-native-format/?ref=5e1a0406a524042b7ad5eb355d86b0ad78045119
 
 components:
 - ystack
