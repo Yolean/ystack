@@ -11,5 +11,31 @@ namespace: kafka
 resources:
 - github.com/Yolean/kubernetes-kafka/variants/scale-1-native-format/?ref=5e1a0406a524042b7ad5eb355d86b0ad78045119
 
-components:
-- ystack
+# The password of buckety-controller on every cluster made from this base, as versitygw's root key
+secretGenerator:
+- name: buckety-kafka-admin
+  literals:
+  - password=ystack-EXAMPLE-kafka-admin
+
+patches:
+- path: kafka.yaml
+- target:
+    kind: Service
+    name: bootstrap
+  patch: |-
+    - op: replace
+      path: /metadata/name
+      value: y-bootstrap
+  options:
+    allowNameChange: true
+# buckety-controller administers users, ACLs and topics. Its user is made with the storage.
+- target:
+    kind: StatefulSet
+    name: kafka
+  patch: |-
+    - op: test
+      path: /spec/template/spec/initContainers/0/name
+      value: storage-format
+    - op: add
+      path: /spec/template/spec/initContainers/0/args/-
+      value: --add-scram=SCRAM-SHA-512=[name=buckety-controller,password=$(BUCKETY_PASSWORD)]
