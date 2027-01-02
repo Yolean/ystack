@@ -9,7 +9,7 @@ kind: Kustomization
 namespace: kafka
 
 resources:
-- github.com/Yolean/kubernetes-kafka/variants/scale-1-native-format/?ref=5e1a0406a524042b7ad5eb355d86b0ad78045119
+- github.com/Yolean/kubernetes-kafka/variants/scale-1-native-format/?ref=29dcb9e355f40e6f0160165fb1ce309285c7ed5b
 
 # The password of buckety-controller on every cluster made from this base, as versitygw's root key
 secretGenerator:
