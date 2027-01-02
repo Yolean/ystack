@@ -11,6 +11,3 @@ spec:
     partitions: "1"
     # replicationFactor omitted -> broker default applies.
   retentionPolicy: Retain
-  defaultAccess:
-    role: ReadWrite
-    credentialsSecretName: topic-builds-registry

@@ -4,3 +4,4 @@ kind: Kustomization
 namespace: ystack
 resources:
 - grpcroute.yaml
+- backendtrafficpolicy.yaml

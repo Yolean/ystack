@@ -8,12 +8,28 @@ Usage: y-cluster-kafka --context=<name> SUBCOMMAND [args...]
 
 Subcommands:
   topic list                          List topics
-  topic produce TOPIC                 Produce to topic (reads stdin)
-  topic consume TOPIC [rpk flags]     Consume from topic
-  rpk [args...]                       Run arbitrary rpk command
+  topic produce TOPIC                 Produce to topic, one record per line (reads stdin)
+  topic consume TOPIC [flags]         Consume from topic, from the beginning, values only;
+                                      flags go to kafka-console-consumer.sh, e.g. --max-messages 1
+  run SCRIPT [args...]                Run a Kafka CLI script from /opt/kafka/bin with
+                                      --bootstrap-server prepended to args,
+                                      e.g. run kafka-metadata-quorum.sh describe --status
 
 The --context flag is required.
+
+Each command runs in the container tls-reload of pod kafka-0 in namespace kafka, as authenticated
+brokers of Yolean/kubernetes-kafka have it, over the listener INTERNAL with the broker certificate.
+The container broker has no tools when it runs the native image. So it needs access to exec
+in that pod, and no Kafka login, and it can do anything a broker can.
+
+Dependencies:
+  kubectl
 '
+
+case "${1:-}" in
+  help) echo "$YHELP"; exit 0 ;;
+  --help) echo "$YHELP"; exit 0 ;;
+esac
 
 CONTEXT=""
 
@@ -27,32 +43,38 @@ done
 
 [ -z "$CONTEXT" ] && echo "ERROR: --context is required" >&2 && echo "$YHELP" >&2 && exit 1
 
-rpk() {
-  kubectl --context="$CONTEXT" -n kafka exec -i redpanda-0 -c redpanda -- rpk "$@"
+# kafka_tool [--stdin] SCRIPT [args...]
+kafka_tool() {
+  local stdin=()
+  if [ "$1" = "--stdin" ]; then stdin=(--stdin); shift; fi
+  # shellcheck disable=SC2016 # expanded in the pod
+  kubectl --context="$CONTEXT" -n kafka exec "${stdin[@]}" kafka-0 -c tls-reload -- \
+    env KAFKA_HEAP_OPTS=-Xmx64m bash -c 'script=$1; shift; exec "/opt/kafka/bin/$script" \
+      --bootstrap-server "$(hostname -f):9091" --command-config /etc/kafka/internal-client.properties "$@"' - "$@"
 }
 
 SUBCMD="${1:-}"
-shift || true
+[ $# -eq 0 ] || shift
 
 case "$SUBCMD" in
   topic)
     ACTION="${1:-}"
-    shift || true
+    [ $# -eq 0 ] || shift
     case "$ACTION" in
       list)
-        rpk topic list "$@"
+        kafka_tool kafka-topics.sh --list "$@"
         ;;
       produce)
         TOPIC="${1:-}"
         [ -z "$TOPIC" ] && echo "ERROR: topic name required" >&2 && exit 1
         shift
-        rpk topic produce "$TOPIC" "$@"
+        kafka_tool --stdin kafka-console-producer.sh --topic "$TOPIC" "$@"
         ;;
       consume)
         TOPIC="${1:-}"
         [ -z "$TOPIC" ] && echo "ERROR: topic name required" >&2 && exit 1
         shift
-        rpk topic consume "$TOPIC" "$@"
+        kafka_tool kafka-console-consumer.sh --topic "$TOPIC" --from-beginning "$@"
         ;;
       *)
         echo "ERROR: unknown topic action '$ACTION' (list, produce, consume)" >&2
@@ -60,8 +82,11 @@ case "$SUBCMD" in
         ;;
     esac
     ;;
-  rpk)
-    rpk "$@"
+  run)
+    SCRIPT="${1:-}"
+    [ -z "$SCRIPT" ] && echo "ERROR: script name required, e.g. kafka-topics.sh" >&2 && exit 1
+    shift
+    kafka_tool "$SCRIPT" "$@"
     ;;
   "")
     echo "ERROR: subcommand required" >&2

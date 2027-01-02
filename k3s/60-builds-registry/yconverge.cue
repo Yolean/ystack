@@ -2,7 +2,6 @@ package builds_registry
 
 import (
 	"yolean.se/ystack/yconverge/verify"
-	"yolean.se/ystack/k3s/15-buckety:buckety"
 	"yolean.se/ystack/k3s/30-blobs:blobs"
 )
 
@@ -10,11 +9,32 @@ import (
 // kafka topic and the s3 bucket. blobs is a separate dep because the
 // s3 driver needs versitygw's endpoint reachable to create the
 // bucket, so the Deployment and Service must be up first.
-_dep_buckety: buckety.step
-_dep_blobs:   blobs.step
+//
+// A buckety-controller is a precondition, not a dependency: y-cluster-converge-ystack
+// applies 15-buckety before this, and a cluster with its own controller and config
+// converges that instead. As a dependency, ystack's config would replace that cluster's
+// on every converge of this step. The checks wait for the Bucketies, whichever
+// controller serves them.
+_dep_blobs: blobs.step
 
 step: verify.#Step & {
 	checks: [
+		{
+			kind:        "wait"
+			resource:    "buckety/builds-registry-bucket"
+			namespace:   "ystack"
+			for:         "condition=Ready"
+			timeout:     "120s"
+			description: "a buckety-controller serves the registry's bucket"
+		},
+		{
+			kind:        "wait"
+			resource:    "buckety/builds-registry-topic"
+			namespace:   "ystack"
+			for:         "condition=Ready"
+			timeout:     "120s"
+			description: "a buckety-controller serves the registry's topic"
+		},
 		{
 			kind:      "rollout"
 			resource:  "deploy/registry"

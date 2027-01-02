@@ -28,3 +28,6 @@ spec:
         - name: VERSITYGW_ROOT_SECRETKEY
           valueFrom:
             secretKeyRef: {name: versitygw-creds, key: root-secretkey}
+        - name: KAFKA_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef: {name: buckety-kafka-admin, key: password}

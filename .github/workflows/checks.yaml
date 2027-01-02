@@ -27,6 +27,16 @@ jobs:
         key: script-lint-${{ github.ref_name }}-${{ github.run_id }}
         path: ~/.cache/ystack
 
+  script-spec:
+    # ShellSpec suites under bin/spec that are maintained; the stub kubectl
+    # in y-cluster-kafka_spec.sh evaluates jsonpath with the runner's kubectl.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5.0.0
+    - name: Script specs
+      working-directory: bin
+      run: ./y-shellspec spec/y-cluster-kafka_spec.sh
+
   itest:
     runs-on: ubuntu-latest
     steps:
@@ -51,9 +61,9 @@ jobs:
     # Opt-in via the `e2e-cluster` label on the PR -- runs the full
     # qemu-based acceptance test (provision a real k3s cluster,
     # converge ystack, validate). Heavyweight (~10-15 min); gates
-    # behind script-lint + itest so it only fires when the cheaper
+    # behind script-lint, script-spec and itest so it only fires when the cheaper
     # checks have passed.
-    needs: [script-lint, itest]
+    needs: [script-lint, script-spec, itest]
     if: |
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'e2e-cluster')
